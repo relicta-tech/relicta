@@ -11,11 +11,11 @@ on:
     paths-ignore:
       - '**.md'
       - 'docs/**'
+  # No paths-ignore on pull_request: this workflow's jobs are required checks on
+  # main, and a filtered-out PR never receives them and can never merge.
+  # Push filters stay.
   pull_request:
     branches: [main]
-    paths-ignore:
-      - '**.md'
-      - 'docs/**'
   schedule:
     # Run weekly on Monday at 00:00 UTC
     - cron: '0 0 * * 1'

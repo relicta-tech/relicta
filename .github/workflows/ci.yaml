@@ -8,13 +8,12 @@ on:
       - 'docs/**'
       - 'LICENSE'
       - '.gitignore'
+  # No paths-ignore on pull_request: this workflow's jobs are required checks on
+  # main, and a filtered-out PR never receives them and can never merge. The
+  # jobs can't be skipped per path either: a skipped matrix job reports as
+  # "Build", not the required "Build (linux, amd64)". Push filters stay.
   pull_request:
     branches: [main, develop]
-    paths-ignore:
-      - '**.md'
-      - 'docs/**'
-      - 'LICENSE'
-      - '.gitignore'
 
 env:
   GO_VERSION: '1.25'
