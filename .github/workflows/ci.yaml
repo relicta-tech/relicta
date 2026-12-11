@@ -17,7 +17,7 @@ on:
       - '.gitignore'
 
 env:
-  GO_VERSION: '1.25'
+  GO_VERSION: '1.27.5'
   GOTOOLCHAIN: local
   # Pinned explicitly rather than "latest": the baseline is fingerprint-matched
   # against a specific rule set, so an unannounced nox upgrade would re-report
@@ -53,12 +53,15 @@ jobs:
           # Pinned, not "latest": v2.13.0 shipped a newer staticcheck that reported
           # five SA1019s and turned every branch red without a commit touching them.
           # Bump this deliberately, so the finding arrives in a PR that can fix it.
-          version: v2.13.0
+          # v2.15.0: v2.13.0 is built with a Go older than 1.27 and cannot type-check
+          # the 1.27 standard library ("could not import time"). Its one new finding
+          # (predeclared: `cap` shadowed in internal/cgp/identity) is fixed alongside.
+          version: v2.15.0
           args: --timeout=5m
 
       - name: Run tests with coverage enforcement
         run: |
-          go run go.klarlabs.de/coverctl@v1.17.0 check \
+          go run go.klarlabs.de/coverctl@v1.18.0 check \
             --config .coverctl.yaml \
             --race \
             -v

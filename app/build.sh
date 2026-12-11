@@ -17,6 +17,9 @@ if [ -d dist/src/apps ]; then
   rm -rf dist/src
 fi
 
+# A bundle that does not parse still builds and embeds; fail here instead.
+node verify-dist.mjs dist
+
 # Copy to Go embed location
 embed_dir="../internal/mcp/dist"
 rm -rf "$embed_dir"
