@@ -385,6 +385,10 @@ type ReleaseAnnouncementArgs struct {
 	Channel string `json:"channel,omitempty" jsonschema:"description=Target channel: github, blog, social, or email,enum=github|blog|social|email,default=github"`
 }
 
+// websiteURL is the homepage advertised to MCP clients. relicta.tech expires
+// on 2026-12-15 (relicta-tech/relicta#427); the site moved under Klarlabs.
+const websiteURL = "https://relicta.klarlabs.de"
+
 // NewServer creates a new MCP server for Relicta.
 func NewServer(version string, opts ...ServerOption) (*Server, error) {
 	s := &Server{
@@ -405,7 +409,7 @@ func NewServer(version string, opts ...ServerOption) (*Server, error) {
 		Version:     version,
 		Title:       "Relicta Release Governance",
 		Description: "Governs software change with risk scoring, policy enforcement, and audit trails",
-		WebsiteURL:  "https://relicta.tech",
+		WebsiteURL:  websiteURL,
 		Capabilities: mcp.Capabilities{
 			Tools:     true,
 			Resources: true,
@@ -495,21 +499,7 @@ func (s *Server) ServeHTTP(ctx context.Context, address string) error {
 	s.logger.Info("MCP server started", "version", s.version, "transport", "http", "address", address)
 
 	httpOpts := []mcp.HTTPOption{
-		mcp.WithDiscovery(&transport.ServerDiscovery{
-			MCPPVersion: "2025-11-25",
-			Server: transport.ServerInfo{
-				Name:        "relicta",
-				Version:     s.version,
-				Title:       "Relicta Release Governance",
-				Description: "Governs software change with risk scoring, policy enforcement, and audit trails",
-				WebsiteURL:  "https://relicta.tech",
-			},
-			Capabilities: transport.ServerCapabilities{
-				Tools:     true,
-				Resources: true,
-				Prompts:   true,
-			},
-		}),
+		mcp.WithDiscovery(s.discovery()),
 	}
 
 	serveOpts := []mcp.ServeOption{
@@ -517,6 +507,26 @@ func (s *Server) ServeHTTP(ctx context.Context, address string) error {
 	}
 
 	return mcp.ServeHTTPWithMiddleware(ctx, s.server, address, httpOpts, serveOpts...)
+}
+
+// discovery returns the document served at the HTTP transport's discovery
+// endpoint. It advertises the same identity as the initialize handshake.
+func (s *Server) discovery() *transport.ServerDiscovery {
+	return &transport.ServerDiscovery{
+		MCPPVersion: "2025-11-25",
+		Server: transport.ServerInfo{
+			Name:        "relicta",
+			Version:     s.version,
+			Title:       "Relicta Release Governance",
+			Description: "Governs software change with risk scoring, policy enforcement, and audit trails",
+			WebsiteURL:  websiteURL,
+		},
+		Capabilities: transport.ServerCapabilities{
+			Tools:     true,
+			Resources: true,
+			Prompts:   true,
+		},
+	}
 }
 
 // registerTools registers all tool handlers.

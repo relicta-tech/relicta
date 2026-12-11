@@ -412,7 +412,7 @@ For plugin "github":
 
 ### 4.2 Registry Structure
 
-**Registry File:** `https://registry.relicta.tech/plugins.json` (or GitHub-hosted)
+**Registry File:** `https://raw.githubusercontent.com/relicta-tech/relicta/main/plugins/registry.yaml` (`OfficialRegistryURL` in `internal/plugin/manager/registry.go`)
 
 ```json
 {

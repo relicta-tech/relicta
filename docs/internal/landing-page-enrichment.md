@@ -1,6 +1,6 @@
 # Landing Page Enrichment — Relicta
 
-Copy-ready sections to add to relicta.tech. Each section includes heading, body copy, and structured data for implementation.
+Copy-ready sections to add to relicta.klarlabs.de. Each section includes heading, body copy, and structured data for implementation.
 
 ---
 
@@ -281,7 +281,7 @@ relicta release
 
 One binary. Zero cloud dependencies. Full governance trail.
 
-[Get Started](https://docs.relicta.tech) | [View on GitHub](https://github.com/relicta-tech/relicta) | [Read the CGP Spec](https://docs.relicta.tech/cgp/)
+[Get Started](https://relicta-docs.klarlabs.de/) | [View on GitHub](https://github.com/relicta-tech/relicta) | [Read the CGP Spec](https://relicta-docs.klarlabs.de/governance/)
 
 ---
 
