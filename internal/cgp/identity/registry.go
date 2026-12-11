@@ -246,26 +246,26 @@ func (r *Registry) CheckCapability(ctx context.Context, id, action, scope string
 		return false, fmt.Sprintf("actor %s has no capabilities defined", id)
 	}
 
-	for _, cap := range actor.Capabilities {
-		if !matchAction(cap.Action, action) {
+	for _, capability := range actor.Capabilities {
+		if !matchAction(capability.Action, action) {
 			continue
 		}
 
-		if !matchScope(cap.Scope, scope) {
+		if !matchScope(capability.Scope, scope) {
 			continue
 		}
 
-		if cap.Condition != "" {
-			allowed, err := evaluateCondition(cap.Condition, riskScore)
+		if capability.Condition != "" {
+			allowed, err := evaluateCondition(capability.Condition, riskScore)
 			if err != nil {
 				return false, fmt.Sprintf("condition evaluation error: %v", err)
 			}
 			if !allowed {
-				return false, fmt.Sprintf("condition not met: %s (risk_score=%.2f)", cap.Condition, riskScore)
+				return false, fmt.Sprintf("condition not met: %s (risk_score=%.2f)", capability.Condition, riskScore)
 			}
 		}
 
-		return true, fmt.Sprintf("capability granted: %s:%s", cap.Action, cap.Scope)
+		return true, fmt.Sprintf("capability granted: %s:%s", capability.Action, capability.Scope)
 	}
 
 	return false, fmt.Sprintf("no matching capability for action=%s scope=%s", action, scope)
