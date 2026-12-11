@@ -386,7 +386,7 @@ type ReleaseAnnouncementArgs struct {
 }
 
 // websiteURL is the homepage advertised to MCP clients. relicta.tech expires
-// on 2026-12-14 (relicta-tech/relicta#427); the site moved under Klarlabs.
+// on 2026-12-15 (relicta-tech/relicta#427); the site moved under Klarlabs.
 const websiteURL = "https://relicta.klarlabs.de"
 
 // NewServer creates a new MCP server for Relicta.

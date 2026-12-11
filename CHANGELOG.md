@@ -5,6 +5,33 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### ⚠️ Upgrade notice: relicta.tech is no longer the project's domain
+
+**Upgrade to this release.** The `relicta.tech` domain expires on
+2026-12-15 and won't be renewed, so after that date it no longer belongs
+to the project. Anyone can register it.
+
+- **Older binaries still point to `https://relicta.tech`.** The MCP server
+  advertises it as its website in the `initialize` server info and the HTTP
+  discovery document. Don't follow that link, and don't trust anything
+  served from `relicta.tech` as coming from Relicta.
+- **New homes:** website `https://relicta.klarlabs.de`, documentation
+  `https://relicta-docs.klarlabs.de`.
+- **Security reports:** use GitHub private vulnerability reporting
+  (`https://github.com/relicta-tech/relicta/security/advisories/new`).
+  `security@relicta.tech` never received mail and must not be used.
+- **Unchanged:** the Go module path `github.com/relicta-tech/relicta/v4`,
+  the plugin registry, the Homebrew tap `relicta-tech/tap/relicta`, the
+  GitHub Action, and the release assets. None of these depend on the domain.
+
+### Changed
+
+- The MCP server advertises `https://relicta.klarlabs.de` as its website. (#428)
+- `SECURITY.md` lists GitHub private vulnerability reporting as the only
+  channel, and 4.x as the supported version line. (#428)
+
 ## [4.1.0]
 
 Governance hardening, a nox-style plugin architecture, and CLI/onboarding polish.

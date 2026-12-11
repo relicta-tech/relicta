@@ -7,7 +7,7 @@ import (
 
 // The MCP server advertises its homepage to clients in two places: the
 // initialize handshake (server info) and the HTTP discovery document. Both
-// must name the current homepage. relicta.tech expires on 2026-12-14
+// must name the current homepage. relicta.tech expires on 2026-12-15
 // (relicta-tech/relicta#427) and can be registered by anyone, so a client
 // following the advertised link must never land there.
 func TestServerAdvertisesCurrentWebsite(t *testing.T) {
