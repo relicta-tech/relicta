@@ -2,10 +2,13 @@
 
 ## Supported Versions
 
+Security fixes land on the latest minor release of the current major version
+(module path `github.com/relicta-tech/relicta/v4`).
+
 | Version | Supported          |
 | ------- | ------------------ |
-| 2.x.x   | :white_check_mark: |
-| 1.x.x   | :x:                |
+| 4.x     | :white_check_mark: |
+| < 4.0   | :x:                |
 
 ## Reporting a Vulnerability
 
