@@ -14,7 +14,7 @@ We take security vulnerabilities seriously. If you discover a security issue, pl
 ### How to Report
 
 1. **Do not** open a public GitHub issue for security vulnerabilities
-2. Email security concerns to: security@relicta.tech (or create a private security advisory on GitHub)
+2. Report it privately through GitHub: [open a private security advisory](https://github.com/relicta-tech/relicta/security/advisories/new) (repository **Security** tab → **Report a vulnerability**). This is the only reporting channel; there is no security mailbox.
 3. Include as much detail as possible:
    - Description of the vulnerability
    - Steps to reproduce
