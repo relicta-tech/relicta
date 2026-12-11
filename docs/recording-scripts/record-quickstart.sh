@@ -54,7 +54,7 @@ echo -e "${CYAN}━━━━━━━━━━━━━━━━━━━━━�
 echo -e "  ${GREEN}✓ Released v2.0.0 in seconds!${NC}"
 echo ""
 echo "  Get started: brew install relicta-tech/tap/relicta"
-echo "  Learn more:  docs.relicta.tech"
+echo "  Learn more:  relicta-docs.klarlabs.de"
 echo -e "${CYAN}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
 pause 3
 
