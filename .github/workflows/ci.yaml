@@ -61,7 +61,7 @@ jobs:
 
       - name: Run tests with coverage enforcement
         run: |
-          go run go.klarlabs.de/coverctl@v1.17.0 check \
+          go run go.klarlabs.de/coverctl@v1.18.0 check \
             --config .coverctl.yaml \
             --race \
             -v
