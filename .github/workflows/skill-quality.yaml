@@ -1,15 +1,12 @@
 name: Skill Quality
 
+# The "Skill Preflight" check is required on main. A workflow-level `paths` filter on
+# pull_request means it never reports on PRs outside those paths, and GitHub
+# then waits for it forever. So the workflow starts on every PR; a `changes`
+# job decides whether the real job runs. A skipped job reports as passing.
 on:
   pull_request:
     branches: [main, develop]
-    paths:
-      - 'skills/**'
-      - 'examples/policies/**'
-      - 'docs/skill-publishing-checklist.md'
-      - '.github/pull_request_template.md'
-      - '.github/workflows/skill-quality.yaml'
-      - 'Makefile'
   push:
     branches: [main, develop]
     paths:
@@ -33,8 +30,36 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    name: Detect skill changes
+    runs-on: ubuntu-latest
+    outputs:
+      relevant: ${{ steps.diff.outputs.relevant }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
+        with:
+          fetch-depth: 2
+      # On pull_request, HEAD is the merge commit and HEAD^1 the base branch tip,
+      # so this diff is exactly what the PR would change. Push events keep their
+      # workflow-level path filter, so reaching this job on push means "relevant".
+      - id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" != "pull_request" ]; then
+            echo "relevant=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          changed="$(git diff --name-only HEAD^1 HEAD)"
+          if grep -qE '^(skills/|examples/policies/|docs/skill-publishing-checklist\.md$|\.github/pull_request_template\.md$|\.github/workflows/skill-quality\.yaml$|Makefile$)' <<<"$changed"; then
+            echo "relevant=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "relevant=false" >> "$GITHUB_OUTPUT"
+          fi
+
   preflight:
     name: Skill Preflight
+    needs: changes
+    if: needs.changes.outputs.relevant == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
