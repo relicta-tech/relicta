@@ -159,7 +159,8 @@ chronos:
 	}
 	cmd := exec.CommandContext(ctx, binary, "-test.run=^TestMCPServeDryRunDoesNotPersist$")
 	cmd.Dir = repo
-	cmd.Env = append(env, child+"=1")
+	cmd.Env = append([]string(nil), env...)
+	cmd.Env = append(cmd.Env, child+"=1")
 	// No stdin: if a regression starts the stdio server, it receives EOF.
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Errorf("dry-run refusal: %v\n%s", err, out)
