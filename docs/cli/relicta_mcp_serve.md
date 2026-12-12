@@ -10,6 +10,8 @@ The server uses stdio transport by default, allowing integration with
 AI clients that support the Model Context Protocol (MCP). You can also
 run over HTTP transport for remote/custom integrations.
 
+The server does not support --dry-run and refuses to start in that mode.
+
 Core Tools:
   - relicta.status:   Get current release state
   - relicta.init:     Initialize configuration file

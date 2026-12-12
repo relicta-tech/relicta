@@ -92,14 +92,16 @@ func runPlan(cmd *cobra.Command, args []string) error {
 	}
 	defer closeApp(app)
 
-	// Check for tag-push mode (HEAD is already tagged)
-	mode, existingVersion, err := detectReleaseMode(ctx, app, cfg.Versioning.TagPrefix)
-	if err != nil {
-		return fmt.Errorf("failed to detect release mode: %w", err)
-	}
-
-	if mode == releaseModeTagPush && existingVersion != nil {
-		return runPlanTagPush(ctx, app, *existingVersion)
+	// Automatic tag-push planning chooses its own range. An explicit bound
+	// (even --to HEAD) must instead use the normal range analyzer.
+	if !cmd.Flags().Changed("from") && !cmd.Flags().Changed("to") {
+		mode, existingVersion, err := detectReleaseMode(ctx, app, cfg.Versioning.TagPrefix)
+		if err != nil {
+			return fmt.Errorf("failed to detect release mode: %w", err)
+		}
+		if mode == releaseModeTagPush && existingVersion != nil {
+			return runPlanTagPush(ctx, app, *existingVersion)
+		}
 	}
 
 	// Get repository info for the path

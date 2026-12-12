@@ -32,6 +32,8 @@ The server uses stdio transport by default, allowing integration with
 AI clients that support the Model Context Protocol (MCP). You can also
 run over HTTP transport for remote/custom integrations.
 
+The server does not support --dry-run and refuses to start in that mode.
+
 Core Tools:
   - relicta.status:   Get current release state
   - relicta.init:     Initialize configuration file
@@ -71,6 +73,12 @@ func init() {
 }
 
 func runMCPServe(cmd *cobra.Command, args []string) error {
+	// Even initializing the container opens persistent governance stores.
+	// Refuse before loading config or constructing any stateful services.
+	if dryRun {
+		return fmt.Errorf("mcp serve does not support --dry-run: no server was started")
+	}
+
 	ctx := cmd.Context()
 
 	// Create logger for MCP server
