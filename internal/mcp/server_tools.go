@@ -238,6 +238,7 @@ func (s *Server) handlePlan(ctx context.Context, input PlanToolInput) (any, erro
 		planInput := PlanInput{
 			RepositoryPath: repoPath,
 			FromRef:        fromRef,
+			ToRef:          input.To,
 			Analyze:        input.Analyze,
 		}
 
