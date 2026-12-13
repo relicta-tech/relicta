@@ -2,6 +2,8 @@ module github.com/relicta-tech/relicta/v4
 
 go 1.26.0
 
+toolchain go1.26.12
+
 require (
 	github.com/Masterminds/semver/v3 v3.5.0
 	github.com/charmbracelet/bubbles v1.0.0
