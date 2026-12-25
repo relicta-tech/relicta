@@ -40,7 +40,10 @@ USER nginx
 
 EXPOSE 80
 
+# 127.0.0.1, not localhost: busybox wget resolves localhost to ::1 first, and
+# nginx.conf listens on IPv4 only, so the check always failed and the
+# container was never healthy.
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-    CMD wget --no-verbose --tries=1 --spider http://localhost/nginx-health || exit 1
+    CMD wget --no-verbose --tries=1 --spider http://127.0.0.1/nginx-health || exit 1
 
 CMD ["nginx", "-g", "daemon off;"]
