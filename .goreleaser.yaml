@@ -103,8 +103,10 @@ upx:
 
 # Sign checksums with the cosign v3 bundle format (single .sigstore.json
 # bundle replaces the .pem/.sig pair; v3 sign-blob errors without --bundle).
-# Verify with: cosign verify-blob --bundle checksums.txt.sigstore.json \
-#   --certificate-identity-regexp 'github.com/relicta-tech/relicta' \
+# Verify with (the identity must be the release workflow on a version tag;
+# a looser pattern also accepts signatures made from any branch):
+#   cosign verify-blob --bundle checksums.txt.sigstore.json \
+#   --certificate-identity-regexp '^https://github.com/relicta-tech/relicta/\.github/workflows/release\.yaml@refs/tags/v' \
 #   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
 #   checksums.txt
 signs:
