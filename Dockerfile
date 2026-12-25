@@ -29,7 +29,8 @@ LABEL org.opencontainers.image.source="https://github.com/relicta-tech/relicta"
 
 # Take the image's packages to the branch's current fixes (the published
 # image can lag the repository), then install git (required for relicta to
-# work with git repos)
+# work with git repos). This makes the build depend on the day it runs: the
+# digest pins the base image, not the packages apk installs on top of it.
 RUN apk upgrade --no-cache && \
     apk add --no-cache git ca-certificates tzdata
 

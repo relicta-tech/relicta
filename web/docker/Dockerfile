@@ -26,7 +26,9 @@ COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=builder /app/dist /usr/share/nginx/html
 
 # Take the image's packages to the branch's current fixes (the published
-# image can lag the repository), then run as non-root
+# image can lag the repository), then run as non-root. This makes the build
+# depend on the day it runs: the digest pins the base image, not the
+# packages apk installs on top of it.
 RUN apk upgrade --no-cache && \
     chown -R nginx:nginx /usr/share/nginx/html && \
     chown -R nginx:nginx /var/cache/nginx && \
