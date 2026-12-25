@@ -5,19 +5,21 @@
 # job. This shim keeps .goreleaser.yaml's signing arguments unchanged and adds,
 # to sign-blob only, a throwaway key generated for the run and a signing config
 # with no services, so nothing goes to a transparency log or timestamp
-# authority. Every other cosign command passes through unchanged.
+# authority. goreleaser calls only sign-blob; anything else is refused.
+#
+# COSIGN_DRYRUN_DIR holds, under fixed names: real-cosign (the real binary),
+# dry-run.key (no password) and no-services.json (the signing config).
 set -euo pipefail
 
-: "${COSIGN_DRYRUN_REAL:?path of the real cosign binary}"
-: "${COSIGN_DRYRUN_KEY:?path of the throwaway private key}"
-: "${COSIGN_DRYRUN_SIGNING_CONFIG:?path of a signing config with no services}"
+dir="${COSIGN_DRYRUN_DIR:?folder with real-cosign, dry-run.key and no-services.json}"
 
 if [[ "${1:-}" != "sign-blob" ]]; then
-  exec "$COSIGN_DRYRUN_REAL" "$@"
+  echo "cosign-dry-run: only sign-blob is supported, got: ${1:-<none>}" >&2
+  exit 2
 fi
 shift
 
-COSIGN_PASSWORD="" exec "$COSIGN_DRYRUN_REAL" sign-blob \
-  --key="$COSIGN_DRYRUN_KEY" \
-  --signing-config="$COSIGN_DRYRUN_SIGNING_CONFIG" \
+COSIGN_PASSWORD="" exec "$dir/real-cosign" sign-blob \
+  --key="$dir/dry-run.key" \
+  --signing-config="$dir/no-services.json" \
   "$@"

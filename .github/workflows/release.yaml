@@ -173,18 +173,15 @@ jobs:
 
       - name: Throwaway signing key
         run: |
-          key_dir="$RUNNER_TEMP/dry-run-cosign"
-          mkdir -p "$key_dir/bin"
-          (cd "$key_dir" && COSIGN_PASSWORD="" cosign generate-key-pair --output-key-prefix dry-run)
-          cosign signing-config create --out "$key_dir/no-services.json"
-          {
-            echo "COSIGN_DRYRUN_REAL=$(command -v cosign)"
-            echo "COSIGN_DRYRUN_KEY=$key_dir/dry-run.key"
-            echo "COSIGN_DRYRUN_PUB=$key_dir/dry-run.pub"
-            echo "COSIGN_DRYRUN_SIGNING_CONFIG=$key_dir/no-services.json"
-          } >> "$GITHUB_ENV"
-          install -m 755 .github/scripts/cosign-dry-run.sh "$key_dir/bin/cosign"
-          echo "$key_dir/bin" >> "$GITHUB_PATH"
+          # Fixed names in one folder; .github/scripts/cosign-dry-run.sh reads them.
+          dir="$RUNNER_TEMP/dry-run-cosign"
+          mkdir -p "$dir/bin"
+          ln -s "$(command -v cosign)" "$dir/real-cosign"
+          (cd "$dir" && COSIGN_PASSWORD="" ./real-cosign generate-key-pair --output-key-prefix dry-run)
+          "$dir/real-cosign" signing-config create --out "$dir/no-services.json"
+          install -m 755 .github/scripts/cosign-dry-run.sh "$dir/bin/cosign"
+          echo "COSIGN_DRYRUN_DIR=$dir" >> "$GITHUB_ENV"
+          echo "$dir/bin" >> "$GITHUB_PATH"
 
       - name: GoReleaser dry run
         uses: goreleaser/goreleaser-action@f06c13b6b1a9625abc9e6e439d9c05a8f2190e94 # v7
@@ -197,7 +194,7 @@ jobs:
 
       - name: Verify checksum signature
         run: |
-          "$COSIGN_DRYRUN_REAL" verify-blob --key "$COSIGN_DRYRUN_PUB" \
+          "$COSIGN_DRYRUN_DIR/real-cosign" verify-blob --key "$COSIGN_DRYRUN_DIR/dry-run.pub" \
             --insecure-ignore-tlog=true \
             --bundle dist/checksums.txt.sigstore.json \
             dist/checksums.txt
