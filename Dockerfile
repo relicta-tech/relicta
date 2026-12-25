@@ -1,5 +1,5 @@
 # Build stage
-FROM golang:1.27.5-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS builder
+FROM golang:1.27.5-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS builder
 
 WORKDIR /app
 
@@ -19,7 +19,7 @@ COPY . .
 RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o relicta ./cmd/relicta
 
 # Final stage - minimal image for production
-FROM alpine:3.24@sha256:28bd5fe8b56d1bd048e5babf5b10710ebe0bae67db86916198a6eec434943f8b
+FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
 
 # Labels for container metadata
 LABEL org.opencontainers.image.title="Relicta"
@@ -27,8 +27,12 @@ LABEL org.opencontainers.image.description="AI-powered release management CLI"
 LABEL org.opencontainers.image.vendor="Relicta Team"
 LABEL org.opencontainers.image.source="https://github.com/relicta-tech/relicta"
 
-# Install git (required for relicta to work with git repos)
-RUN apk add --no-cache git ca-certificates tzdata
+# Take the image's packages to the branch's current fixes (the published
+# image can lag the repository), then install git (required for relicta to
+# work with git repos). This makes the build depend on the day it runs: the
+# digest pins the base image, not the packages apk installs on top of it.
+RUN apk upgrade --no-cache && \
+    apk add --no-cache git ca-certificates tzdata
 
 # Create non-root user with specific UID/GID for better security
 RUN addgroup -g 1000 -S appgroup && \
