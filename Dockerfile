@@ -27,8 +27,11 @@ LABEL org.opencontainers.image.description="AI-powered release management CLI"
 LABEL org.opencontainers.image.vendor="Relicta Team"
 LABEL org.opencontainers.image.source="https://github.com/relicta-tech/relicta"
 
-# Install git (required for relicta to work with git repos)
-RUN apk add --no-cache git ca-certificates tzdata
+# Take the image's packages to the branch's current fixes (the published
+# image can lag the repository), then install git (required for relicta to
+# work with git repos)
+RUN apk upgrade --no-cache && \
+    apk add --no-cache git ca-certificates tzdata
 
 # Create non-root user with specific UID/GID for better security
 RUN addgroup -g 1000 -S appgroup && \

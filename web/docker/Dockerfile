@@ -25,8 +25,10 @@ COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
 # Copy built frontend
 COPY --from=builder /app/dist /usr/share/nginx/html
 
-# Run as non-root
-RUN chown -R nginx:nginx /usr/share/nginx/html && \
+# Take the image's packages to the branch's current fixes (the published
+# image can lag the repository), then run as non-root
+RUN apk upgrade --no-cache && \
+    chown -R nginx:nginx /usr/share/nginx/html && \
     chown -R nginx:nginx /var/cache/nginx && \
     chown -R nginx:nginx /var/log/nginx && \
     touch /var/run/nginx.pid && \
