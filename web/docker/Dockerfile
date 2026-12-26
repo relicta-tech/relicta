@@ -19,6 +19,12 @@ RUN npm run build
 # Stage 2: Serve with nginx
 FROM nginx:1.30-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
 
+LABEL org.opencontainers.image.title="Relicta dashboard"
+LABEL org.opencontainers.image.description="Relicta web dashboard served by nginx"
+LABEL org.opencontainers.image.vendor="Relicta Team"
+LABEL org.opencontainers.image.authors="Relicta Team"
+LABEL org.opencontainers.image.source="https://github.com/relicta-tech/relicta"
+
 # Copy custom nginx config
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
 

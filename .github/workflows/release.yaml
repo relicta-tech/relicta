@@ -56,7 +56,7 @@ jobs:
           else
             VERSION=$(git describe --tags --abbrev=0 2>/dev/null || echo "v0.0.0")
           fi
-          echo "version=$VERSION" >> $GITHUB_OUTPUT
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "Release version: $VERSION"
 
       - name: Run Relicta governance
@@ -66,9 +66,9 @@ jobs:
         run: |
           # Validate the release plan (governance check)
           if bin/relicta plan --dry-run 2>&1; then
-            echo "approved=true" >> $GITHUB_OUTPUT
+            echo "approved=true" >> "$GITHUB_OUTPUT"
           else
-            echo "approved=false" >> $GITHUB_OUTPUT
+            echo "approved=false" >> "$GITHUB_OUTPUT"
             echo "::warning::Release governance check failed"
           fi
 
@@ -76,7 +76,8 @@ jobs:
   release:
     name: Build & Release
     needs: governance
-    if: ${{ !inputs.dry-run && needs.governance.outputs.approved == 'true' }}
+    # Releases come from version tags only. A manual run on a branch can still do the dry run.
+    if: ${{ startsWith(github.ref, 'refs/tags/v') && !inputs.dry-run && needs.governance.outputs.approved == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write       # Create releases and upload assets
