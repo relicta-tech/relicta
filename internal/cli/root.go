@@ -259,6 +259,7 @@ func init() {
 	// "Governance:" listed `policy` alone. The grouping was doing the opposite of
 	// its stated job.
 	rollbackCmd.GroupID = "lifecycle"
+	tagCmd.GroupID = "lifecycle"
 
 	// Inspect & report: read-only views and compliance bundles.
 	statusCmd.GroupID = "inspect"
