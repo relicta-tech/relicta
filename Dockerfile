@@ -25,6 +25,7 @@ FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c60
 LABEL org.opencontainers.image.title="Relicta"
 LABEL org.opencontainers.image.description="AI-powered release management CLI"
 LABEL org.opencontainers.image.vendor="Relicta Team"
+LABEL org.opencontainers.image.authors="Relicta Team"
 LABEL org.opencontainers.image.source="https://github.com/relicta-tech/relicta"
 
 # Take the image's packages to the branch's current fixes (the published
