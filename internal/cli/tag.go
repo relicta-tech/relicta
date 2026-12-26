@@ -25,7 +25,7 @@ func init() {
 	tagCmd.Flags().StringVar(&tagCommit, "commit", "", "full sha of the reviewed, merged commit to tag (required)")
 	tagCmd.Flags().StringVar(&tagRemote, "remote", "", "remote whose branch must have the commit as its tip (default: git.default_remote)")
 	tagCmd.Flags().StringVar(&tagBranch, "branch", "main", "branch on the remote that must have the commit as its tip")
-	tagCmd.Flags().StringVar(&tagMessage, "message", "", "tag message (default: \"Release <tag>\")")
+	tagCmd.Flags().StringVar(&tagMessage, "message", "", "tag message, kept as given (default: \"Release <tag>\")")
 	tagCmd.Flags().BoolVar(&tagPush, "push", false, "push the tag (only that ref); the repository's pre-push hook runs")
 	tagCmd.Flags().BoolVar(&tagDryRun, "dry-run", false, "check everything, create and push nothing")
 	_ = tagCmd.MarkFlagRequired("commit")

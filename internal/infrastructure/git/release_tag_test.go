@@ -402,3 +402,75 @@ func TestFileAtCommit(t *testing.T) {
 		t.Fatal("a file missing at that commit should be an error")
 	}
 }
+
+// push.followTags makes `git push <ref>` also push every annotated tag reachable from what it
+// pushes. Set globally, it would turn "push exactly this tag" into "push this tag and others".
+func TestCreateReleaseTag_PushIgnoresFollowTags(t *testing.T) {
+	f := newTagFixture(t)
+	f.run(f.work, "config", "push.followTags", "true")
+	f.run(f.work, "tag", "-a", "-m", "an older local tag", "v0.1.0", f.tip)
+	req := f.request("v1.0.0")
+	req.Push = true
+
+	if _, err := f.service(t).CreateReleaseTag(context.Background(), req); err != nil {
+		t.Fatalf("CreateReleaseTag: %v", err)
+	}
+	if f.remoteTag(t, "v0.1.0") != "" {
+		t.Fatal("pushing v1.0.0 also pushed the unrelated annotated tag v0.1.0")
+	}
+	if f.remoteTag(t, "v1.0.0") == "" {
+		t.Fatal("v1.0.0 was not pushed")
+	}
+}
+
+// A tag that appeared between the existence check and `git tag` belongs to someone else, and
+// the failure that follows must not remove it.
+func TestCreateAndCheckSignedTag_LeavesATagItDidNotMake(t *testing.T) {
+	f := newTagFixture(t)
+	f.run(f.work, "tag", "-a", "-m", "made by someone else", "v1.0.0", f.tip)
+	before := f.must(t, f.work, "rev-parse", "refs/tags/v1.0.0")
+
+	_, err := createAndCheckSignedTag(context.Background(), f.work, f.request("v1.0.0"))
+	if err == nil {
+		t.Fatal("expected git to refuse an existing tag")
+	}
+	if !f.localTagExists(t, "v1.0.0") {
+		t.Fatal("the other process's tag was deleted")
+	}
+	if after := f.must(t, f.work, "rev-parse", "refs/tags/v1.0.0"); after != before {
+		t.Fatalf("the other process's tag changed from %s to %s", before, after)
+	}
+}
+
+// A tag created here and then rejected is removed by its object id, so a tag that replaced it
+// in the meantime would stay.
+func TestRemoveOwnTag_OnlyRemovesTheExpectedObject(t *testing.T) {
+	f := newTagFixture(t)
+	f.run(f.work, "tag", "-a", "-m", "someone else's", "v1.0.0", f.tip)
+	theirs := f.must(t, f.work, "rev-parse", "refs/tags/v1.0.0")
+	stale := strings.Repeat("0", 39) + "1"
+
+	removeOwnTag(context.Background(), f.work, "v1.0.0", stale)
+	if got := f.must(t, f.work, "rev-parse", "refs/tags/v1.0.0"); got != theirs {
+		t.Fatalf("a tag with another object id was removed or changed: %s", got)
+	}
+	removeOwnTag(context.Background(), f.work, "v1.0.0", theirs)
+	if f.localTagExists(t, "v1.0.0") {
+		t.Fatal("the tag with the expected object id was not removed")
+	}
+}
+
+// `git tag -F -` strips lines starting with '#' by default; the message is kept as given.
+func TestCreateReleaseTag_KeepsTheMessageVerbatim(t *testing.T) {
+	f := newTagFixture(t)
+	req := f.request("v1.0.0")
+	req.Message = "Release v1.0.0\n\n# Highlights\n- one"
+
+	if _, err := f.service(t).CreateReleaseTag(context.Background(), req); err != nil {
+		t.Fatalf("CreateReleaseTag: %v", err)
+	}
+	body := f.must(t, f.work, "for-each-ref", "--format=%(contents:body)", "refs/tags/v1.0.0")
+	if !strings.Contains(body, "# Highlights") {
+		t.Fatalf("the '#' line was stripped from the tag message:\n%s", body)
+	}
+}

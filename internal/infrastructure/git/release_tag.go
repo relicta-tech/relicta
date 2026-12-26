@@ -228,54 +228,82 @@ func requireTagAbsentLocally(ctx context.Context, root, tag string) error {
 }
 
 // createAndCheckSignedTag signs the tag and establishes what can be said about the signature.
-// Every failure path removes the tag it created.
-func createAndCheckSignedTag(ctx context.Context, root string, req ReleaseTagRequest) (res ReleaseTagResult, err error) {
-	created := false
-	defer func() {
-		if err != nil && created {
-			// The request's context may be what failed; removal must still happen.
-			_ = runGit(context.WithoutCancel(ctx), root, "tag", "-d", "--", req.Tag)
+//
+// A failure removes only a tag this call made, by its object id. If git refuses because the tag
+// already exists, another process created it after the existence check, and it is left alone.
+func createAndCheckSignedTag(ctx context.Context, root string, req ReleaseTagRequest) (ReleaseTagResult, error) {
+	if err := signTag(ctx, root, req); err != nil {
+		if !errors.Is(err, errTagAlreadyExists) {
+			// git writes the ref only after signing, but a git that was interrupted can still
+			// leave one; remove it only if it is demonstrably the tag this call asked for.
+			removeTagIfOurs(ctx, root, req)
 		}
-	}()
-
-	if err = signTag(ctx, root, req); err != nil {
-		// git writes the ref only after signing, but an interrupted git can still leave one.
-		created = true
 		return ReleaseTagResult{}, err
 	}
-	created = true
 
 	id, err := localTagID(ctx, root, req.Tag)
 	if err != nil {
 		return ReleaseTagResult{}, fmt.Errorf("git reported success but tag %s cannot be read: %w", req.Tag, err)
 	}
 	if id == "" {
-		err = fmt.Errorf("git reported success but tag %s is not there", req.Tag)
-		return ReleaseTagResult{}, err
+		return ReleaseTagResult{}, fmt.Errorf("git reported success but tag %s is not there", req.Tag)
 	}
-	if shapeErr := requireSignedTagOn(ctx, root, req); shapeErr != nil {
-		err = shapeErr
+	if err := requireSignedTagOn(ctx, root, req); err != nil {
+		removeOwnTag(ctx, root, req.Tag, id)
 		return ReleaseTagResult{}, err
 	}
 	check, detail, err := verifyTagSignature(ctx, root, req.Tag)
 	if err != nil {
+		removeOwnTag(ctx, root, req.Tag, id)
 		return ReleaseTagResult{}, err
 	}
 	return ReleaseTagResult{TagObject: id, Signature: check, SignatureDetail: detail}, nil
 }
 
+// errTagAlreadyExists marks git's refusal to create a tag that exists.
+var errTagAlreadyExists = errors.New("tag already exists")
+
 func signTag(ctx context.Context, root string, req ReleaseTagRequest) error {
 	var stderr strings.Builder
-	cmd := exec.CommandContext(ctx, "git", "tag", "-s", "-F", "-", "--", req.Tag, req.Commit) // #nosec G204 -- validated tag name and full object id after "--"
+	// --cleanup=verbatim: with -F, git would otherwise strip lines starting with '#' and
+	// collapse whitespace, and the tag would not carry the message that was given.
+	cmd := exec.CommandContext(ctx, "git", "tag", "-s", "--cleanup=verbatim", "-F", "-", "--", req.Tag, req.Commit) // #nosec G204 -- validated tag name and full object id after "--"
 	cmd.Dir = root
 	cmd.Env = filteredGitEnv()
 	cmd.Stdin = strings.NewReader(req.Message + "\n")
 	cmd.Stderr = &stderr
 	if err := cmd.Run(); err != nil {
-		return fmt.Errorf("git could not create the signed tag %s: %w: %s",
-			req.Tag, err, strings.TrimSpace(stderr.String()))
+		msg := strings.TrimSpace(stderr.String())
+		if strings.Contains(msg, "already exists") {
+			return fmt.Errorf("tag %s was created by someone else meanwhile, and is left alone: %w: %s",
+				req.Tag, errTagAlreadyExists, msg)
+		}
+		return fmt.Errorf("git could not create the signed tag %s: %w: %s", req.Tag, err, msg)
 	}
 	return nil
+}
+
+// removeTagIfOurs removes a tag left by an interrupted `git tag` only when it points at the
+// requested commit and carries the requested message; anything else is not this call's tag.
+func removeTagIfOurs(ctx context.Context, root string, req ReleaseTagRequest) {
+	ctx = context.WithoutCancel(ctx) // the request's context may be what failed
+	id, err := localTagID(ctx, root, req.Tag)
+	if err != nil || id == "" {
+		return
+	}
+	body, err := outputGit(ctx, root, "cat-file", "tag", id)
+	if err != nil {
+		return
+	}
+	if strings.HasPrefix(body, "object "+req.Commit+"\n") && strings.Contains(body, "\n\n"+req.Message+"\n") {
+		removeOwnTag(ctx, root, req.Tag, id)
+	}
+}
+
+// removeOwnTag deletes refs/tags/<tag> only if it still holds the expected object id, so a tag
+// that replaced it in the meantime stays.
+func removeOwnTag(ctx context.Context, root, tag, expected string) {
+	_ = runGit(context.WithoutCancel(ctx), root, "update-ref", "-d", "refs/tags/"+tag, expected)
 }
 
 // requireSignedTagOn checks that the new ref is an annotated tag on the named commit that
@@ -339,7 +367,7 @@ func pushReleaseTag(ctx context.Context, root string, req ReleaseTagRequest, tag
 		return fmt.Errorf("not pushed, the local tag stays (delete it with git tag -d %s): %w", req.Tag, err)
 	}
 	ref := "refs/tags/" + req.Tag
-	if _, err := outputGit(ctx, root, "push", "--", req.Remote, ref+":"+ref); err != nil {
+	if _, err := outputGit(ctx, root, "push", "--no-follow-tags", "--recurse-submodules=no", "--", req.Remote, ref+":"+ref); err != nil {
 		return fmt.Errorf("pushing %s was refused (a pre-push gate may have run); the local tag "+
 			"stays so the push can be retried: %w", req.Tag, err)
 	}

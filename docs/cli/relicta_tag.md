@@ -50,7 +50,7 @@ relicta tag <tag> --commit <sha> [flags]
       --commit string          full sha of the reviewed, merged commit to tag (required)
       --dry-run[=true|false]   check everything, create and push nothing
   -h, --help[=true|false]      help for tag
-      --message string         tag message (default: "Release <tag>")
+      --message string         tag message, kept as given (default: "Release <tag>")
       --push[=true|false]      push the tag (only that ref); the repository's pre-push hook runs
       --remote string          remote whose branch must have the commit as its tip (default: git.default_remote)
 ```
