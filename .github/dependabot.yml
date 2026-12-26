@@ -125,3 +125,10 @@ updates:
         update-types:
           - "minor"
           - "patch"
+    ignore:
+      # vue-tsc needs typescript/lib/tsc, which TypeScript 7 (the native
+      # compiler) no longer ships: app/ moved to 7 in August and its type check
+      # failed until it was pinned back to 5.9. Lift this once vue-tsc runs
+      # against TypeScript 7 (see #317 for web/).
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
