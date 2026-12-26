@@ -103,7 +103,24 @@ jobs:
       - name: Install Syft
         uses: anchore/sbom-action/download-syft@e22c389904149dbc22b58101806040fa8d37a610 # v0
 
+      # GoReleaser publishes the GitHub release first and updates the Homebrew tap last, so an
+      # expired or revoked tap token used to leave a published release with a stale formula
+      # (v4.3.0 and v4.3.1). Check the token before anything is published.
+      - name: Check the Homebrew tap token
+        env:
+          GH_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error title=Homebrew tap token missing::HOMEBREW_TAP_TOKEN is not set; nothing was published."
+            exit 1
+          fi
+          if ! gh api repos/relicta-tech/homebrew-tap --silent; then
+            echo "::error title=Homebrew tap token rejected::HOMEBREW_TAP_TOKEN cannot read relicta-tech/homebrew-tap (expired, revoked or without access). Renew it; nothing was published."
+            exit 1
+          fi
+
       - name: Run GoReleaser
+        id: goreleaser
         uses: goreleaser/goreleaser-action@f06c13b6b1a9625abc9e6e439d9c05a8f2190e94 # v7
         with:
           distribution: goreleaser
@@ -125,6 +142,17 @@ jobs:
             dist/relicta_*.tar.gz
             dist/relicta_*.zip
             dist/checksums.txt
+
+      - name: Say what a failed release left behind
+        if: ${{ failure() && steps.goreleaser.outcome == 'failure' }}
+        run: |
+          msg="GoReleaser failed. The GitHub release ${GITHUB_REF_NAME} may already be published with its assets while the Homebrew formula was not updated. Check the release page and relicta-tech/homebrew-tap before announcing it."
+          echo "::error title=Release incomplete::${msg}"
+          {
+            echo "## Release incomplete"
+            echo
+            echo "${msg}"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Build Relicta for post-release
         run: make build
