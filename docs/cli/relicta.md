@@ -71,6 +71,7 @@ Get started with 'relicta init' to set up your project.
 * [relicta serve](relicta_serve.md)	 - Start the dashboard web server
 * [relicta server](relicta_server.md)	 - Start the dashboard API server with deployment mode control
 * [relicta status](relicta_status.md)	 - Show the current release status
+* [relicta tag](relicta_tag.md)	 - Sign a tag on a reviewed, merged commit, and nothing else
 * [relicta verify](relicta_verify.md)	 - Verify governance attestation for a release
 * [relicta version](relicta_version.md)	 - Print version information
 

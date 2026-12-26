@@ -26,6 +26,16 @@ to the project. Anyone can register it.
   the plugin registry, the Homebrew tap `relicta-tech/tap/relicta`, the
   GitHub Action, and the release assets. None of these depend on the domain.
 
+### Added
+
+- `relicta tag <tag> --commit <sha>` puts a signed tag on a reviewed, merged
+  commit and does nothing else: no changelog, no commit, no push unless
+  `--push` is given. It signs through `git tag -s`, so git's own signing
+  configuration applies, and verifies the tag where git can. It refuses when
+  the commit is not the tip of the remote's main branch, when the tag already
+  exists, or when the version is not newer than every existing tag; that last
+  rule also refuses a patch on an older release line. (#449)
+
 ### Changed
 
 - The MCP server advertises `https://relicta.klarlabs.de` as its website. (#428)
