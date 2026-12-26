@@ -1,0 +1,84 @@
+name: MCP Apps
+
+# Type-checks and builds the MCP apps under app/, and checks that the bundles
+# embedded in the binary (internal/mcp/dist) are the ones the committed sources
+# and lockfile produce.
+#
+# Why: nothing built app/ in CI. A dependency group bump moved it to
+# TypeScript 7, which vue-tsc cannot run against, and the type check stayed
+# broken from August to December without a failing check.
+#
+# Same shape as web-a11y.yaml: the workflow starts on every PR, so it can be made
+# a required check without waiting forever on PRs outside app/, and a `changes`
+# job decides whether the build runs. A skipped job reports as passing.
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths:
+      - 'app/**'
+      - 'internal/mcp/dist/**'
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    name: Detect app changes
+    runs-on: ubuntu-latest
+    outputs:
+      relevant: ${{ steps.diff.outputs.relevant }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
+        with:
+          fetch-depth: 2
+      - id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" != "pull_request" ]; then
+            echo "relevant=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          changed="$(git diff --name-only HEAD^1 HEAD)"
+          if grep -qE '^(app/|internal/mcp/dist/|\.github/workflows/mcp-apps\.yaml$)' <<<"$changed"; then
+            echo "relevant=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "relevant=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  build:
+    name: Type-check and build MCP apps
+    needs: changes
+    if: needs.changes.outputs.relevant == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: app
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Install npm deps
+        run: npm ci
+
+      # vue-tsc --noEmit, then build.sh, which also checks that every bundle parses.
+      - name: Type-check and build
+        run: npm run build
+
+      # git status, not git diff: a bundle for a new app is an untracked file,
+      # which git diff does not report.
+      - name: Embedded bundles match the sources
+        run: |
+          changed="$(git status --porcelain --untracked-files=all -- ../internal/mcp/dist)"
+          if [ -n "$changed" ]; then
+            echo "::error::internal/mcp/dist differs from what app/ builds. Run 'cd app && npm run build' and commit the result."
+            echo "$changed"
+            exit 1
+          fi
